@@ -10,3 +10,4 @@ seaborn
 plotly
 pytest
 ruff
+duckdb
