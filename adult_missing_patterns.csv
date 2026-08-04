@@ -1,0 +1,6 @@
+﻿workclass_missing,occupation_missing,native_country_missing,row_count
+False,False,False,30162
+True,True,False,1809
+False,False,True,556
+True,True,True,27
+False,True,False,7
