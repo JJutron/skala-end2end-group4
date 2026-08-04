@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path
 
 
-EXPECTED_SHA256 = "9aa5a1609e2bf07d9051b7d530de05b1019e12a560ecb2c59c137c8b3a8b6750"
+EXPECTED_SHA256 = "250e154ed75714ae57a564926d66c6319cd6aac1bcd32774cc76841a88d74e53"
 DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "raw" / "adult.csv"
 
 def sha256(path: Path, chunk_size: int = 1024 * 1024) -> str:

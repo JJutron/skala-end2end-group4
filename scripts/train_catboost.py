@@ -14,7 +14,8 @@ CatBoost = Gradient Boosting 알고리즘으로,
 특히 범주형 변수(categorical feature) 처리에 강점
 '''
 
-DATA_PATH = Path("data/raw/adult.csv")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DATA_PATH = PROJECT_ROOT / "data" / "raw" / "adult.csv"
 COLUMN_NAMES = [ ## data처리 과정에서 selection
     "age",
     "workclass",
@@ -133,7 +134,7 @@ def main():
 
     
     # 학습된 모델 저장
-    model_dir = Path("models")
+    model_dir = PROJECT_ROOT / "models"
     model_dir.mkdir(exist_ok=True)
     model_path = model_dir / "model_catboost.joblib"
     joblib.dump(model, model_path)
@@ -147,7 +148,7 @@ def visualize_results(
     probabilities,
     feature_importance,
 ):
-    output_dir = Path("models/outputs")
+    output_dir = PROJECT_ROOT / "reports" / "figures"
     output_dir.mkdir(exist_ok=True)
 
     sns.set_theme(style="whitegrid")
