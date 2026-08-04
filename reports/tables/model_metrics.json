@@ -1,0 +1,31 @@
+{
+  "model": "CatBoostClassifier (sklearn Pipeline)",
+  "train_rows": 24111,
+  "test_rows": 6028,
+  "accuracy": 0.8703,
+  "f1_score": 0.7179,
+  "roc_auc": 0.9268,
+  "top_features": [
+    {
+      "feature": "marital.status",
+      "importance": 13.798548243391616
+    },
+    {
+      "feature": "age",
+      "importance": 12.85616900752505
+    },
+    {
+      "feature": "capital.gain",
+      "importance": 11.698740005041548
+    },
+    {
+      "feature": "relationship",
+      "importance": 9.870733649236609
+    },
+    {
+      "feature": "hours.per.week",
+      "importance": 9.145119623411146
+    }
+  ],
+  "model_path": "models/model_catboost.joblib"
+}

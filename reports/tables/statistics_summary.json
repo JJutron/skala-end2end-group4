@@ -1,0 +1,65 @@
+{
+  "test": "Welch independent two-sample t-test",
+  "variable": "hours.per.week",
+  "group_low_income": "<=50K",
+  "group_high_income": ">50K",
+  "low_income_count": 22633,
+  "high_income_count": 7506,
+  "low_income_mean": 39.352,
+  "high_income_mean": 45.707,
+  "t_statistic": -43.169744,
+  "p_value": 0.0,
+  "p_value_display": "< 1e-300",
+  "alpha": 0.05,
+  "interpretation": "p-value가 0.05보다 작으므로 두 소득 집단의 주당 근무시간 평균은 통계적으로 유의한 차이가 있다고 해석합니다.",
+  "numeric_correlation": {
+    "age": {
+      "age": 1.0,
+      "fnlwgt": -0.0763,
+      "education.num": 0.0432,
+      "capital.gain": 0.0802,
+      "capital.loss": 0.0601,
+      "hours.per.week": 0.1013
+    },
+    "fnlwgt": {
+      "age": -0.0763,
+      "fnlwgt": 1.0,
+      "education.num": -0.0452,
+      "capital.gain": 0.0004,
+      "capital.loss": -0.0098,
+      "hours.per.week": -0.023
+    },
+    "education.num": {
+      "age": 0.0432,
+      "fnlwgt": -0.0452,
+      "education.num": 1.0,
+      "capital.gain": 0.1245,
+      "capital.loss": 0.0796,
+      "hours.per.week": 0.1528
+    },
+    "capital.gain": {
+      "age": 0.0802,
+      "fnlwgt": 0.0004,
+      "education.num": 0.1245,
+      "capital.gain": 1.0,
+      "capital.loss": -0.0323,
+      "hours.per.week": 0.0804
+    },
+    "capital.loss": {
+      "age": 0.0601,
+      "fnlwgt": -0.0098,
+      "education.num": 0.0796,
+      "capital.gain": -0.0323,
+      "capital.loss": 1.0,
+      "hours.per.week": 0.0524
+    },
+    "hours.per.week": {
+      "age": 0.1013,
+      "fnlwgt": -0.023,
+      "education.num": 0.1528,
+      "capital.gain": 0.0804,
+      "capital.loss": 0.0524,
+      "hours.per.week": 1.0
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "rows": {
+    "pandas": 32561,
+    "polars": 32561
+  },
+  "columns": {
+    "pandas": 15,
+    "polars": 15
+  },
+  "missing_values_total": {
+    "pandas": 4262,
+    "polars": 4262
+  },
+  "duplicate_rows": {
+    "pandas": 24,
+    "polars": 24
+  },
+  "load_seconds": {
+    "pandas": 0.0386,
+    "polars": 0.0263
+  },
+  "results_match": true
+}

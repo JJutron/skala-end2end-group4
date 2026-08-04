@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import hashlib
+import sys
 from pathlib import Path
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
+
+from end2end_group4 import config  # noqa: E402
 
 EXPECTED_SHA256 = "250e154ed75714ae57a564926d66c6319cd6aac1bcd32774cc76841a88d74e53"
-DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "raw" / "adult.csv"
+DATA_PATH = config.RAW_DATA_PATH
+
 
 def sha256(path: Path, chunk_size: int = 1024 * 1024) -> str:
     """Calculate a file checksum without loading the entire dataset into memory."""

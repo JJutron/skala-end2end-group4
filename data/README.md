@@ -14,6 +14,8 @@
 
 - `workclass`, `occupation`, `native.country`의 `?`를 결측값으로 처리해야 합니다.
 - 결측 행 삭제 전후의 데이터 손실과 income 분포 변화를 확인해야 합니다.
+- 완전 중복 행이 24건 있습니다(`df.duplicated().sum()`). 결측 행 제거 이후
+  남는 23건을 추가로 제거합니다(`scripts/adult_missing_value_analysis.py`).
 - 정제 데이터와 제거된 행은 `processed/`에 분리하여 재현 가능하게 관리합니다.
 
 원본이 손상되지 않았는지는 저장소 루트에서 다음 명령으로 확인합니다.

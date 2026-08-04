@@ -4,11 +4,11 @@ pyarrow
 numpy
 scipy
 scikit-learn
+catboost
 joblib
 matplotlib
 seaborn
 plotly
-nbformat
 pytest
 ruff
 duckdb

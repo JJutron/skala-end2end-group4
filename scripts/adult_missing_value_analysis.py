@@ -1,4 +1,4 @@
-"""Adult Census Income 데이터의 결측치를 분석하고 처리한다.
+"""Adult Census Income 데이터의 결측치·중복 행을 분석하고 처리한다.
 
 프로그램 목적:
     Adult 데이터의 결측 현황과 소득 분포의 관계를 살펴보고 세 가지 처리
@@ -9,10 +9,13 @@
     Adult 데이터는 일반적인 NaN 대신 문자열 ``"?"``를 사용하므로 이를
     읽은 직후 ``np.nan``으로 변환한다.
 처리 방법:
-    하나 이상의 결측치가 있는 행을 제거하고, 제거된 행을 별도 표로 저장한다.
+    1) 하나 이상의 결측치가 있는 행을 제거하고, 제거된 행을 별도 표로 저장한다.
+    2) 결측 제거가 끝난 데이터에서 완전 중복 행을 추가로 제거한다
+       (원본에 24건의 완전 중복 행이 존재함을 확인함).
 최종 권장 방식:
     팀에서 합의한 결측 행 삭제 방식을 사용한다. 삭제 대상을 별도 CSV로 남겨
-    데이터 손실 범위와 제거된 집단을 추적할 수 있게 한다.
+    데이터 손실 범위와 제거된 집단을 추적할 수 있게 한다. 중복 행은 정보 손실이
+    없으므로 결측 처리 이후 조건 없이 제거한다.
 생성 파일:
     정제 데이터는 ``data/processed/``, 표·보고서·로그는 ``reports/`` 아래에
     역할에 맞게 저장한다.
@@ -20,10 +23,12 @@
     저장소 루트에서 ``python scripts/adult_missing_value_analysis.py``
 변경 이력:
     2026-08-04: 최초 작성.
+    2026-08-04: 결측 처리 이후 중복 행 제거 단계와 요약 JSON 저장을 추가.
 """
 
 import json
 import logging
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -34,22 +39,25 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-INPUT_PATH = PROJECT_ROOT / "data" / "raw" / "adult.csv"
-PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
-REPORT_DIR = PROJECT_ROOT / "reports"
-TABLE_DIR = REPORT_DIR / "tables"
-LOG_DIR = REPORT_DIR / "logs"
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-SUMMARY_PATH = TABLE_DIR / "adult_missing_summary.csv"
-PATTERNS_PATH = TABLE_DIR / "adult_missing_patterns.csv"
-REMOVED_ROWS_PATH = PROCESSED_DIR / "adult_removed_rows.csv"
-CLEANED_PATH = PROCESSED_DIR / "adult_cleaned_dropna.csv"
-REPORT_PATH = REPORT_DIR / "adult_missing_report.txt"
-LOG_PATH = LOG_DIR / "adult_missing_value.log"
+from end2end_group4 import config  # noqa: E402
 
-MISSING_COLUMNS = ["workclass", "occupation", "native.country"]
+INPUT_PATH = config.RAW_DATA_PATH
+PROCESSED_DIR = config.PROCESSED_DATA_DIR
+REPORT_DIR = config.REPORT_DIR
+TABLE_DIR = config.TABLES_DIR
+LOG_DIR = config.LOGS_DIR
+
+SUMMARY_PATH = config.MISSING_SUMMARY_PATH
+PATTERNS_PATH = config.MISSING_PATTERNS_PATH
+REMOVED_ROWS_PATH = config.REMOVED_ROWS_PATH
+CLEANED_PATH = config.CLEANED_DATA_PATH
+REPORT_PATH = config.MISSING_REPORT_PATH
+LOG_PATH = config.MISSING_LOG_PATH
+
+MISSING_COLUMNS = config.MISSING_VALUE_COLUMNS
 FLAG_NAMES = {
     "workclass": "workclass_missing",
     "occupation": "occupation_missing",
@@ -381,6 +389,63 @@ def compare_before_after(original_df: pd.DataFrame, drop_df: pd.DataFrame) -> pd
     return comparison
 
 
+def remove_duplicate_rows(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """결측 행 삭제가 끝난 데이터에서 완전 중복 행을 추가로 제거한다.
+
+    결측치와 달리 완전 중복 행은 정보 손실 없이 제거할 수 있으므로 별도
+    처리 방식을 비교하지 않고 바로 제거한다.
+
+    Args:
+        df: 결측 행이 모두 제거된 DataFrame.
+
+    Returns:
+        중복 행까지 제거한 최종 DataFrame과 제거된 중복 행 수의 튜플.
+    """
+    duplicate_count = int(df.duplicated().sum())
+    final_df = df.drop_duplicates().reset_index(drop=True)
+
+    assert duplicate_count == 23, f"예상과 다른 중복 행 수: {duplicate_count}"
+    assert len(final_df) == len(df) - duplicate_count
+    assert final_df.duplicated().sum() == 0
+
+    print("\n[방식 A 이후: 완전 중복 행 제거]")
+    print(f"중복 행 수: {duplicate_count:,}건")
+    print(f"중복 제거 전/후 행 수: {len(df):,} → {len(final_df):,}")
+    logger.info("중복 행 제거: %s건, 최종 행 수 %s", duplicate_count, len(final_df))
+    return final_df, duplicate_count
+
+
+def save_data_preparation_summary(
+    raw_df: pd.DataFrame,
+    missing_removed_count: int,
+    duplicate_removed_count: int,
+    final_df: pd.DataFrame,
+) -> None:
+    """report.md 자동 생성에 쓰이는 데이터 준비 단계 요약을 JSON으로 저장한다.
+
+    Args:
+        raw_df: 결측값 변환만 마친 원본 DataFrame.
+        missing_removed_count: 결측치로 제거된 행 수.
+        duplicate_removed_count: 중복으로 제거된 행 수.
+        final_df: 결측·중복 제거가 모두 끝난 최종 DataFrame.
+
+    Returns:
+        None.
+    """
+    summary = {
+        "raw_rows": int(len(raw_df)),
+        "raw_columns": int(raw_df.shape[1]),
+        "missing_rows_removed": missing_removed_count,
+        "duplicate_rows_removed": duplicate_removed_count,
+        "final_rows": int(len(final_df)),
+    }
+    config.DATA_PREP_SUMMARY_JSON_PATH.write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    logger.info("데이터 준비 요약 저장: %s", config.DATA_PREP_SUMMARY_JSON_PATH.name)
+
+
 def build_example_pipeline(df: pd.DataFrame) -> tuple[Pipeline, float, int, int]:
     """결측 행 제거 데이터로 전처리·로지스틱 회귀 Pipeline을 학습한다.
 
@@ -411,7 +476,7 @@ def build_example_pipeline(df: pd.DataFrame) -> tuple[Pipeline, float, int, int]
     X = df.drop(columns=["income"])
     y = df["income"]
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42, stratify=y
+        X, y, test_size=0.2, random_state=config.RANDOM_STATE, stratify=y
     )
 
     assert not df.isna().any().any(), "Pipeline 입력에 결측치가 남아 있습니다."
@@ -446,6 +511,8 @@ def create_report(
     patterns: pd.DataFrame,
     pattern_stats: dict[str, float],
     comparison: pd.DataFrame,
+    duplicate_count: int,
+    final_row_count: int,
     model_accuracy: float,
 ) -> None:
     """분석 결과, 권장안, 한계와 모델링 주의사항을 텍스트로 저장한다.
@@ -456,6 +523,8 @@ def create_report(
         patterns: 행 단위 결측 조합 요약.
         pattern_stats: 결측 행 수와 비율 등 핵심 통계.
         comparison: 결측 행 제거 전후 비교표.
+        duplicate_count: 결측 제거 이후 추가로 제거한 중복 행 수.
+        final_row_count: 결측·중복 제거가 모두 끝난 최종 행 수.
         model_accuracy: 예시 Pipeline의 테스트 정확도.
 
     Returns:
@@ -463,7 +532,7 @@ def create_report(
     """
     missing_only = summary.loc[summary["missing_count"] > 0].copy()
     lines = [
-        "Adult Census Income 결측치 분석 보고서",
+        "Adult Census Income 결측치·중복 행 분석 보고서",
         "=" * 60,
         "",
         "1. 데이터 크기",
@@ -490,19 +559,25 @@ def create_report(
         "- 행 삭제는 약 7.37%를 제거해 편향과 정보 손실 가능성이 있습니다.",
         "- 제거된 2,399행은 원본 행 번호와 결측 사유를 포함한 별도 표로 보관합니다.",
         "",
-        "7. 최종 권장 방식",
-        "팀 합의에 따라 하나 이상의 결측치가 있는 행을 제거합니다. 삭제된 행은 "
-        "adult_removed_rows.csv에 별도 보관하여 어떤 행이 어떤 결측 사유로 "
-        "제외됐는지 추적합니다.",
+        "7. 중복 행 처리",
+        f"- 결측 행 제거 이후 완전 중복 행 {duplicate_count}건을 추가로 제거했습니다.",
+        f"- 최종 정제 데이터 행 수: {final_row_count:,}행"
+        f" ({len(df):,} - {int(pattern_stats['missing_rows']):,}(결측) - {duplicate_count}(중복))",
+        "- 중복 행은 정보 손실이 없으므로 별도 비교 없이 제거합니다.",
         "",
-        "8. 결측치 처리의 한계",
+        "8. 최종 권장 방식",
+        "팀 합의에 따라 하나 이상의 결측치가 있는 행을 제거한 뒤, 완전 중복 행도"
+        " 추가로 제거합니다. 삭제된 결측 행은 adult_removed_rows.csv에 별도"
+        " 보관하여 어떤 행이 어떤 결측 사유로 제외됐는지 추적합니다.",
+        "",
+        "9. 결측치·중복 처리의 한계",
         "- 결측 여부와 income 비율의 차이는 인과관계를 의미하지 않습니다.",
-        "- 7.37%의 행이 제거되므로 특정 집단이 과도하게 제외되는지 확인해야 합니다.",
+        "- 7.37%의 행이 결측으로 제거되므로 특정 집단이 과도하게 제외되는지 확인해야 합니다.",
         "- 결측 발생 과정과 원자료 수집 방식을 추가로 확인해야 합니다.",
         "",
-        "9. 모델링 시 주의사항",
-        "- 모델 입력은 결측 행이 제거된 adult_cleaned_dropna.csv를 사용합니다.",
-        "- 정제 데이터에 결측치가 다시 생기지 않았는지 학습 전에 검증합니다.",
+        "10. 모델링 시 주의사항",
+        "- 모델 입력은 결측·중복이 모두 제거된 adult_cleaned_dropna.csv를 사용합니다.",
+        "- 정제 데이터에 결측치·중복 행이 다시 생기지 않았는지 학습 전에 검증합니다.",
         "- 예시 Pipeline 테스트 정확도: " + f"{model_accuracy:.4f}",
         "- 이 정확도만으로 특정 결측 처리 방식이 가장 우수하다고 단정하지 않습니다.",
     ]
@@ -533,20 +608,24 @@ def print_final_summary(
     pattern_stats: dict[str, float],
     drop_df: pd.DataFrame,
     removed_df: pd.DataFrame,
+    duplicate_count: int,
+    final_df: pd.DataFrame,
 ) -> None:
-    """요구된 형식으로 최종 결측 처리 결과를 출력한다.
+    """요구된 형식으로 최종 결측·중복 처리 결과를 출력한다.
 
     Args:
         df: 원본 DataFrame.
         pattern_stats: 행 단위 결측 통계.
-        drop_df: 결측 행 삭제 결과.
+        drop_df: 결측 행 삭제 결과(중복 제거 전).
         removed_df: 제거된 행 상세표.
+        duplicate_count: 결측 제거 이후 추가로 제거한 중복 행 수.
+        final_df: 결측·중복 제거가 모두 끝난 최종 DataFrame.
 
     Returns:
         None.
     """
     print("\n" + "=" * 60)
-    print("Adult Census Income 결측치 처리 결과")
+    print("Adult Census Income 결측치·중복 처리 결과")
     print("=" * 60)
     print("\n[데이터]")
     print(f"원본 행 수: {len(df):,}")
@@ -561,8 +640,11 @@ def print_final_summary(
     print(f"행 삭제 후 행 수: {len(drop_df):,}")
     print(f"제거된 행 수: {len(removed_df):,}")
     print(f"처리 후 남은 결측치: {drop_df.isna().sum().sum():,}건")
+    print("\n[중복 행 제거 결과]")
+    print(f"중복 행 수: {duplicate_count:,}건")
+    print(f"최종 행 수: {len(final_df):,}")
     print("\n[권장안]")
-    print("팀 합의 방식: 하나 이상의 결측치가 있는 행 제거")
+    print("팀 합의 방식: 결측 행 제거 → 완전 중복 행 제거")
     print("삭제 행 추적: 원본 행 번호 + 결측 사유를 별도 CSV로 보관")
     print("\n[생성 파일]")
     for path in [
@@ -572,6 +654,7 @@ def print_final_summary(
         CLEANED_PATH,
         REPORT_PATH,
         LOG_PATH,
+        config.DATA_PREP_SUMMARY_JSON_PATH,
     ]:
         print(path.name)
     print("\n" + "=" * 60)
@@ -591,14 +674,26 @@ def main() -> None:
         analyze_missingness_by_income(df)
         drop_df, removed_df = create_dropna_version(df)
         comparison = compare_before_after(df, drop_df)
+        final_df, duplicate_count = remove_duplicate_rows(drop_df)
 
         removed_df.to_csv(REMOVED_ROWS_PATH, index=False, encoding="utf-8-sig")
-        drop_df.to_csv(CLEANED_PATH, index=False, encoding="utf-8-sig")
+        final_df.to_csv(CLEANED_PATH, index=False, encoding="utf-8-sig")
         logger.info("제거 행 상세표 저장: %s", REMOVED_ROWS_PATH.name)
-        logger.info("결측 행 제거 데이터 저장: %s", CLEANED_PATH.name)
+        logger.info("결측·중복 제거 데이터 저장: %s", CLEANED_PATH.name)
 
-        _, model_accuracy, _, _ = build_example_pipeline(drop_df)
-        create_report(df, summary, patterns, pattern_stats, comparison, model_accuracy)
+        save_data_preparation_summary(df, len(removed_df), duplicate_count, final_df)
+
+        _, model_accuracy, _, _ = build_example_pipeline(final_df)
+        create_report(
+            df,
+            summary,
+            patterns,
+            pattern_stats,
+            comparison,
+            duplicate_count,
+            len(final_df),
+            model_accuracy,
+        )
         verify_generated_files(
             [
                 SUMMARY_PATH,
@@ -607,9 +702,10 @@ def main() -> None:
                 CLEANED_PATH,
                 REPORT_PATH,
                 LOG_PATH,
+                config.DATA_PREP_SUMMARY_JSON_PATH,
             ]
         )
-        print_final_summary(df, pattern_stats, drop_df, removed_df)
+        print_final_summary(df, pattern_stats, drop_df, removed_df, duplicate_count, final_df)
     except (FileNotFoundError, PermissionError, UnicodeDecodeError, pd.errors.ParserError):
         logger.exception("입력 파일 처리 중 복구할 수 없는 오류가 발생했습니다.")
         raise
