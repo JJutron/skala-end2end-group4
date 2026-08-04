@@ -7,8 +7,7 @@ from pathlib import Path
 
 
 EXPECTED_SHA256 = "9aa5a1609e2bf07d9051b7d530de05b1019e12a560ecb2c59c137c8b3a8b6750"
-DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "raw" / "yellow_tripdata_2026-05.parquet"
-
+DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "raw" / "adult.csv"
 
 def sha256(path: Path, chunk_size: int = 1024 * 1024) -> str:
     """Calculate a file checksum without loading the entire dataset into memory."""
