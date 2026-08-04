@@ -1,0 +1,18 @@
+.DS_Store
+.idea/
+.vscode/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 원본 데이터는 제출을 위해 추적하고, 재생성 가능한 중간 데이터만 제외합니다.
+data/processed/*
+!data/processed/.gitkeep
+
+# 노트북 임시 파일
+.ipynb_checkpoints/

@@ -1,0 +1,12 @@
+pandas
+polars
+pyarrow
+numpy
+scipy
+scikit-learn
+joblib
+matplotlib
+seaborn
+plotly
+pytest
+ruff
