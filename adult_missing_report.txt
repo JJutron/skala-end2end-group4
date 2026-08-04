@@ -1,0 +1,50 @@
+Adult Census Income 결측치 분석 보고서
+============================================================
+
+1. 데이터 크기
+- 32,561행 × 15열
+
+2. 결측치 표기 방식
+- 원본 문자열 "?"를 np.nan으로 변환한 뒤 분석했습니다.
+
+3. 컬럼별 결측치 수와 비율
+        column  missing_count missing_ratio dtype  unique_count
+    occupation           1843       5.6601%   str            14
+     workclass           1836       5.6386%   str             8
+native.country            583       1.7905%   str            41
+
+4. 결측 행 수와 비율
+- 하나 이상의 결측 행: 2,399건
+- 결측 행 비율: 7.37%
+- 완전한 행: 30,162건
+
+5. 주요 결측 패턴
+ workclass_missing  occupation_missing  native_country_missing  row_count
+             False               False                   False      30162
+              True                True                   False       1809
+             False               False                    True        556
+              True                True                    True         27
+             False                True                   False          7
+- workclass가 결측인 1,836행은 모두 occupation도 결측입니다.
+- occupation만 단독 결측인 행은 7개입니다.
+
+6. 결측 행 제거 전후 비교
+ strategy  remaining_rows  removed_rows  missing_values_after  income_low_ratio  income_high_ratio                   description
+ original           32561             0                  4262             75.92              24.08                결측 처리 전 기준 데이터
+drop_rows           30162          2399                     0             75.11              24.89 결측 행 삭제: 팀 합의 방식, 삭제 목록 별도 보관
+- 행 삭제는 약 7.37%를 제거해 편향과 정보 손실 가능성이 있습니다.
+- 제거된 2,399행은 원본 행 번호와 결측 사유를 포함한 별도 표로 보관합니다.
+
+7. 최종 권장 방식
+팀 합의에 따라 하나 이상의 결측치가 있는 행을 제거합니다. 삭제된 행은 adult_removed_rows.csv에 별도 보관하여 어떤 행이 어떤 결측 사유로 제외됐는지 추적합니다.
+
+8. 결측치 처리의 한계
+- 결측 여부와 income 비율의 차이는 인과관계를 의미하지 않습니다.
+- 7.37%의 행이 제거되므로 특정 집단이 과도하게 제외되는지 확인해야 합니다.
+- 결측 발생 과정과 원자료 수집 방식을 추가로 확인해야 합니다.
+
+9. 모델링 시 주의사항
+- 모델 입력은 결측 행이 제거된 adult_cleaned_dropna.csv를 사용합니다.
+- 정제 데이터에 결측치가 다시 생기지 않았는지 학습 전에 검증합니다.
+- 예시 Pipeline 테스트 정확도: 0.8543
+- 이 정확도만으로 특정 결측 처리 방식이 가장 우수하다고 단정하지 않습니다.

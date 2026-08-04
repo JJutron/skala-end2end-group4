@@ -1,0 +1,12 @@
+2026-08-04 17:46:00,951 | INFO | 데이터 로딩 완료: shape=(32561, 15)
+2026-08-04 17:46:00,972 | INFO | 결측치 요약 저장: adult_missing_summary.csv
+2026-08-04 17:46:00,982 | INFO | 결측 패턴 통계: {"missing_rows": 2399, "missing_ratio": 7.367709836921471, "complete_rows": 30162, "occupation_only_rows": 7}
+2026-08-04 17:46:01,089 | INFO | 제거 행 상세표 저장: adult_removed_rows.csv
+2026-08-04 17:46:01,089 | INFO | 결측 행 제거 데이터 저장: adult_cleaned_dropna.csv
+2026-08-04 17:46:01,188 | INFO | 보고서 저장: adult_missing_report.txt
+2026-08-04 17:46:01,188 | INFO | 생성 파일 확인 완료: adult_missing_summary.csv (469 bytes)
+2026-08-04 17:46:01,188 | INFO | 생성 파일 확인 완료: adult_missing_patterns.csv (176 bytes)
+2026-08-04 17:46:01,188 | INFO | 생성 파일 확인 완료: adult_removed_rows.csv (302269 bytes)
+2026-08-04 17:46:01,188 | INFO | 생성 파일 확인 완료: adult_cleaned_dropna.csv (3298043 bytes)
+2026-08-04 17:46:01,189 | INFO | 생성 파일 확인 완료: adult_missing_report.txt (2858 bytes)
+2026-08-04 17:46:01,189 | INFO | 생성 파일 확인 완료: adult_missing_value.log (1084 bytes)
