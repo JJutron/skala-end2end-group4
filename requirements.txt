@@ -8,6 +8,7 @@ joblib
 matplotlib
 seaborn
 plotly
+nbformat
 pytest
 ruff
 duckdb
