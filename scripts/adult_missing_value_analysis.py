@@ -4,7 +4,7 @@
     Adult 데이터의 결측 현황과 소득 분포의 관계를 살펴보고 세 가지 처리
     방법을 비교한 뒤, EDA 및 모델링에 적합한 전처리 예시를 제공한다.
 입력 파일:
-    이 파일과 같은 폴더의 ``adult.csv`` (32,561행, 15열).
+    ``data/raw/adult.csv`` (32,561행, 15열).
 결측치 표기:
     Adult 데이터는 일반적인 NaN 대신 문자열 ``"?"``를 사용하므로 이를
     읽은 직후 ``np.nan``으로 변환한다.
@@ -14,11 +14,10 @@
     팀에서 합의한 결측 행 삭제 방식을 사용한다. 삭제 대상을 별도 CSV로 남겨
     데이터 손실 범위와 제거된 집단을 추적할 수 있게 한다.
 생성 파일:
-    adult_missing_summary.csv, adult_missing_patterns.csv,
-    adult_removed_rows.csv, adult_cleaned_dropna.csv,
-    adult_missing_report.txt, adult_missing_value.log.
+    정제 데이터는 ``data/processed/``, 표·보고서·로그는 ``reports/`` 아래에
+    역할에 맞게 저장한다.
 실행 방법:
-    ``python adult_missing_value_analysis.py``
+    저장소 루트에서 ``python scripts/adult_missing_value_analysis.py``
 변경 이력:
     2026-08-04: 최초 작성.
 """
@@ -36,14 +35,19 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
-BASE_DIR = Path(__file__).resolve().parent
-INPUT_PATH = BASE_DIR / "adult.csv"
-SUMMARY_PATH = BASE_DIR / "adult_missing_summary.csv"
-PATTERNS_PATH = BASE_DIR / "adult_missing_patterns.csv"
-REMOVED_ROWS_PATH = BASE_DIR / "adult_removed_rows.csv"
-CLEANED_PATH = BASE_DIR / "adult_cleaned_dropna.csv"
-REPORT_PATH = BASE_DIR / "adult_missing_report.txt"
-LOG_PATH = BASE_DIR / "adult_missing_value.log"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+INPUT_PATH = PROJECT_ROOT / "data" / "raw" / "adult.csv"
+PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
+REPORT_DIR = PROJECT_ROOT / "reports"
+TABLE_DIR = REPORT_DIR / "tables"
+LOG_DIR = REPORT_DIR / "logs"
+
+SUMMARY_PATH = TABLE_DIR / "adult_missing_summary.csv"
+PATTERNS_PATH = TABLE_DIR / "adult_missing_patterns.csv"
+REMOVED_ROWS_PATH = PROCESSED_DIR / "adult_removed_rows.csv"
+CLEANED_PATH = PROCESSED_DIR / "adult_cleaned_dropna.csv"
+REPORT_PATH = REPORT_DIR / "adult_missing_report.txt"
+LOG_PATH = LOG_DIR / "adult_missing_value.log"
 
 MISSING_COLUMNS = ["workclass", "occupation", "native.country"]
 FLAG_NAMES = {
@@ -78,6 +82,10 @@ def setup_logging() -> None:
     Returns:
         None.
     """
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    TABLE_DIR.mkdir(parents=True, exist_ok=True)
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s | %(levelname)s | %(message)s",

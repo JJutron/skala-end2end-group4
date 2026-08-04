@@ -1,6 +1,6 @@
 # SKALA End-to-End Data Analysis — Group 4
 
-NYC TLC의 2026년 5월 Yellow Taxi 운행 데이터를 Pandas와 Polars로 준비하고,
+Adult Census Income 데이터를 Pandas와 Polars로 준비하고,
 EDA·시각화·통계 검정·머신러닝 Pipeline·자동 보고서 생성을 수행하는 팀 프로젝트입니다.
 
 ## 빠른 시작
@@ -20,16 +20,18 @@ Windows PowerShell에서는 가상환경 활성화 명령으로
 ```text
 .
 ├── data/
-│   ├── raw/                 # 수정하지 않는 원본 Parquet
+│   ├── raw/                 # 수정하지 않는 Adult 원본 CSV
 │   └── processed/           # 전처리 후 생성되는 데이터
 ├── notebooks/               # 탐색 및 실험용 노트북
 ├── src/end2end_group4/      # 재사용 가능한 분석 코드
 ├── tests/                   # 데이터·전처리·모델 테스트
-├── models/                  # joblib 모델 파일
+├── models/                  # 학습된 joblib 모델 파일
 ├── reports/
 │   ├── figures/             # Seaborn 정적 차트
-│   └── interactive/         # Plotly HTML 차트
-├── scripts/                 # 실행·검증 스크립트
+│   ├── interactive/         # Plotly HTML 차트
+│   ├── logs/                # 분석 실행 로그
+│   └── tables/              # 통계·결측치 요약표
+├── scripts/                 # 전처리·학습·검증 실행 스크립트
 └── report.md                # 최종 분석 보고서(구현 단계에서 자동 생성)
 ```
 
@@ -58,5 +60,4 @@ Windows PowerShell에서는 가상환경 활성화 명령으로
 
 ## 데이터 출처
 
-- NYC TLC Trip Record Data: https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
-- Yellow Taxi Data Dictionary: https://www.nyc.gov/assets/tlc/downloads/pdf/data_dictionary_trip_records_yellow.pdf
+- UCI Adult 데이터셋: https://archive.ics.uci.edu/dataset/2/adult
