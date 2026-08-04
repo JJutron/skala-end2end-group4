@@ -3,10 +3,15 @@
 # 표 형태의 데이터 분석을 위해 사용합니다.
 import pandas as pd
 
-# 두 독립 집단의 평균 차이를 검정하기 위해 사용합니다.
-from scipy.stats import ttest_ind
+# 두 독립 집단의 평균 차이를 검정하거나 범주형 변수 간 독립성을 검정하기 위해 사용합니다.
+from scipy.stats import chi2_contingency, ttest_ind
 
-from end2end_group4.config import NUMERIC_COLUMNS, TARGET_COLUMN
+from end2end_group4.config import CATEGORICAL_COLUMNS, NUMERIC_COLUMNS, TARGET_COLUMN
+
+
+def _format_p_value(p_value: float) -> str:
+    """p-value가 0.0으로 표시될 만큼 작을 때를 대비해 사람이 읽기 쉬운 문자열로 바꿉니다."""
+    return "< 1e-300" if p_value == 0.0 else f"{p_value:.6e}"
 
 
 def create_eda_summary(dataframe: pd.DataFrame) -> dict[str, object]:
@@ -91,11 +96,7 @@ def run_statistics(dataframe: pd.DataFrame) -> dict[str, object]:
 
     # p-value가 지나치게 작으면 컴퓨터에서는 0.0으로 표시될 수 있습니다.
     # 이 경우 실제로 0이라는 뜻이 아니라 1e-300보다 매우 작다는 의미입니다.
-    p_value_display = (
-        "< 1e-300"
-        if p_value == 0.0
-        else f"{p_value:.6e}"
-    )
+    p_value_display = _format_p_value(p_value)
 
     # 유의수준 0.05를 기준으로 통계적 유의성을 해석합니다.
     if p_value < 0.05:
@@ -116,6 +117,33 @@ def run_statistics(dataframe: pd.DataFrame) -> dict[str, object]:
         .round(4)
         .to_dict()
     )
+
+    # hours.per.week 외 나머지 수치형 변수도 동일한 방식(Welch t-test)으로
+    # 소득 그룹 간 평균 차이를 검정합니다.
+    additional_tests: dict[str, dict[str, object]] = {}
+    for column in NUMERIC_COLUMNS:
+        if column == "hours.per.week":
+            continue
+
+        low_group = dataframe.loc[dataframe[TARGET_COLUMN] == "<=50K", column].dropna()
+        high_group = dataframe.loc[dataframe[TARGET_COLUMN] == ">50K", column].dropna()
+
+        column_result = ttest_ind(low_group, high_group, equal_var=False, nan_policy="omit")
+        column_p_value = float(column_result.pvalue)
+
+        additional_tests[column] = {
+            "low_income_mean": round(float(low_group.mean()), 4),
+            "high_income_mean": round(float(high_group.mean()), 4),
+            "t_statistic": round(float(column_result.statistic), 6),
+            "p_value": column_p_value,
+            "p_value_display": _format_p_value(column_p_value),
+            "significant_at_0.05": bool(column_p_value < 0.05),
+        }
+
+    # 왜도(skewness): 0에 가까울수록 좌우 대칭이고, 절댓값이 클수록
+    # 한쪽으로 치우친 분포입니다. capital.gain/capital.loss처럼 대부분 0이고
+    # 일부만 큰 값을 갖는 변수는 왜도가 매우 큰 값으로 나타납니다.
+    skewness = dataframe[NUMERIC_COLUMNS].skew().round(4).to_dict()
 
     # 통계 검정 결과와 상관계수를 하나의 사전으로 반환합니다.
     return {
@@ -144,4 +172,80 @@ def run_statistics(dataframe: pd.DataFrame) -> dict[str, object]:
         "interpretation": interpretation,
         # 수치형 변수 간 상관계수 결과입니다.
         "numeric_correlation": correlation,
+        # hours.per.week 외 나머지 수치형 변수들의 소득 그룹 간 t-test 결과입니다.
+        "additional_numeric_tests": additional_tests,
+        # 수치형 변수별 왜도입니다.
+        "numeric_skewness": skewness,
     }
+
+
+def create_categorical_association_summary(
+    dataframe: pd.DataFrame,
+    top_n: int = 10,
+) -> dict[str, object]:
+    """범주형 변수와 소득(income)의 연관성을 카이제곱 독립성 검정으로 확인합니다.
+
+    각 범주형 변수(workclass, education, marital.status 등)에 대해
+    소득 등급과 통계적으로 독립인지(=관련이 없는지)를 검정하고,
+    범주별 고소득(>50K) 비율을 함께 계산합니다.
+    """
+
+    tests: dict[str, dict[str, object]] = {}
+
+    for column in CATEGORICAL_COLUMNS:
+        # 교차표: 행=범주값, 열=소득 등급, 값=빈도.
+        contingency_table = pd.crosstab(dataframe[column], dataframe[TARGET_COLUMN])
+
+        chi2_statistic, p_value, degrees_of_freedom, _ = chi2_contingency(contingency_table)
+
+        # Cramér's V: 카이제곱 통계량을 표본 크기·자유도로 정규화한 연관성 강도(0~1).
+        # 0에 가까우면 연관성이 거의 없고, 1에 가까우면 연관성이 강합니다.
+        sample_size = int(contingency_table.to_numpy().sum())
+        smaller_dimension = min(contingency_table.shape) - 1
+        cramers_v = (
+            float((chi2_statistic / (sample_size * smaller_dimension)) ** 0.5)
+            if smaller_dimension > 0
+            else 0.0
+        )
+
+        # 범주별 고소득 비율(예: sex=Male 중 >50K 비율)을 계산합니다.
+        income_rate_by_category = (
+            dataframe.groupby(column)[TARGET_COLUMN]
+            .apply(lambda group: float((group == ">50K").mean()))
+        )
+        category_counts = dataframe[column].value_counts()
+
+        # 범주 수가 많은 변수(occupation, native.country 등)는 빈도 상위 top_n개만 남깁니다.
+        top_categories = category_counts.head(top_n).index
+
+        tests[column] = {
+            "chi2_statistic": round(float(chi2_statistic), 4),
+            "degrees_of_freedom": int(degrees_of_freedom),
+            "p_value": float(p_value),
+            "p_value_display": _format_p_value(float(p_value)),
+            "cramers_v": round(cramers_v, 4),
+            "significant_at_0.05": bool(p_value < 0.05),
+            "category_count": int(category_counts.shape[0]),
+            "income_rate_by_category": {
+                str(category): round(income_rate_by_category.loc[category], 4)
+                for category in top_categories
+            },
+            "count_by_category": {
+                str(category): int(category_counts.loc[category]) for category in top_categories
+            },
+        }
+
+    # Cramér's V가 클수록 소득과 관련이 깊은 변수이므로 내림차순으로 순위를 매깁니다.
+    ranking = [
+        {
+            "feature": column,
+            "cramers_v": result["cramers_v"],
+            "p_value_display": result["p_value_display"],
+            "significant_at_0.05": result["significant_at_0.05"],
+        }
+        for column, result in sorted(
+            tests.items(), key=lambda item: item[1]["cramers_v"], reverse=True
+        )
+    ]
+
+    return {"tests": tests, "ranking_by_cramers_v": ranking}

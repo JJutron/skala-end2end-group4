@@ -1,0 +1,272 @@
+{
+  "tests": {
+    "workclass": {
+      "chi2_statistic": 802.9822,
+      "degrees_of_freedom": 6,
+      "p_value": 3.4923450885549114e-170,
+      "p_value_display": "3.492345e-170",
+      "cramers_v": 0.1632,
+      "significant_at_0.05": true,
+      "category_count": 7,
+      "income_rate_by_category": {
+        "Private": 0.2189,
+        "Self-emp-not-inc": 0.2858,
+        "Local-gov": 0.2946,
+        "State-gov": 0.269,
+        "Self-emp-inc": 0.5587,
+        "Federal-gov": 0.3871,
+        "Without-pay": 0.0
+      },
+      "count_by_category": {
+        "Private": 22264,
+        "Self-emp-not-inc": 2498,
+        "Local-gov": 2067,
+        "State-gov": 1279,
+        "Self-emp-inc": 1074,
+        "Federal-gov": 943,
+        "Without-pay": 14
+      }
+    },
+    "education": {
+      "chi2_statistic": 4069.28,
+      "degrees_of_freedom": 15,
+      "p_value": 0.0,
+      "p_value_display": "< 1e-300",
+      "cramers_v": 0.3674,
+      "significant_at_0.05": true,
+      "category_count": 16,
+      "income_rate_by_category": {
+        "HS-grad": 0.1643,
+        "Some-college": 0.2002,
+        "Bachelors": 0.4217,
+        "Masters": 0.5646,
+        "Assoc-voc": 0.2632,
+        "11th": 0.0563,
+        "Assoc-acdm": 0.254,
+        "10th": 0.072,
+        "7th-8th": 0.0629,
+        "Prof-school": 0.7491
+      },
+      "count_by_category": {
+        "HS-grad": 9834,
+        "Some-college": 6669,
+        "Bachelors": 5042,
+        "Masters": 1626,
+        "Assoc-voc": 1307,
+        "11th": 1048,
+        "Assoc-acdm": 1008,
+        "10th": 820,
+        "7th-8th": 556,
+        "Prof-school": 542
+      }
+    },
+    "marital.status": {
+      "chi2_statistic": 6054.6589,
+      "degrees_of_freedom": 6,
+      "p_value": 0.0,
+      "p_value_display": "< 1e-300",
+      "cramers_v": 0.4482,
+      "significant_at_0.05": true,
+      "category_count": 7,
+      "income_rate_by_category": {
+        "Married-civ-spouse": 0.455,
+        "Never-married": 0.0484,
+        "Divorced": 0.1073,
+        "Separated": 0.0703,
+        "Widowed": 0.0967,
+        "Married-spouse-absent": 0.0838,
+        "Married-AF-spouse": 0.4762
+      },
+      "count_by_category": {
+        "Married-civ-spouse": 14059,
+        "Never-married": 9711,
+        "Divorced": 4212,
+        "Separated": 939,
+        "Widowed": 827,
+        "Married-spouse-absent": 370,
+        "Married-AF-spouse": 21
+      }
+    },
+    "occupation": {
+      "chi2_statistic": 3685.94,
+      "degrees_of_freedom": 13,
+      "p_value": 0.0,
+      "p_value_display": "< 1e-300",
+      "cramers_v": 0.3497,
+      "significant_at_0.05": true,
+      "category_count": 14,
+      "income_rate_by_category": {
+        "Prof-specialty": 0.4487,
+        "Craft-repair": 0.2256,
+        "Exec-managerial": 0.4853,
+        "Adm-clerical": 0.1339,
+        "Sales": 0.2706,
+        "Other-service": 0.0411,
+        "Machine-op-inspct": 0.1242,
+        "Transport-moving": 0.2029,
+        "Handlers-cleaners": 0.0615,
+        "Farming-fishing": 0.1165
+      },
+      "count_by_category": {
+        "Prof-specialty": 4034,
+        "Craft-repair": 4025,
+        "Exec-managerial": 3991,
+        "Adm-clerical": 3719,
+        "Sales": 3584,
+        "Other-service": 3209,
+        "Machine-op-inspct": 1964,
+        "Transport-moving": 1572,
+        "Handlers-cleaners": 1349,
+        "Farming-fishing": 987
+      }
+    },
+    "relationship": {
+      "chi2_statistic": 6227.1463,
+      "degrees_of_freedom": 5,
+      "p_value": 0.0,
+      "p_value_display": "< 1e-300",
+      "cramers_v": 0.4545,
+      "significant_at_0.05": true,
+      "category_count": 6,
+      "income_rate_by_category": {
+        "Husband": 0.4557,
+        "Not-in-family": 0.1067,
+        "Own-child": 0.0143,
+        "Unmarried": 0.0663,
+        "Wife": 0.4936,
+        "Other-relative": 0.0394
+      },
+      "count_by_category": {
+        "Husband": 12457,
+        "Not-in-family": 7714,
+        "Own-child": 4462,
+        "Unmarried": 3211,
+        "Wife": 1406,
+        "Other-relative": 889
+      }
+    },
+    "race": {
+      "chi2_statistic": 304.5145,
+      "degrees_of_freedom": 4,
+      "p_value": 1.150661406033678e-64,
+      "p_value_display": "1.150661e-64",
+      "cramers_v": 0.1005,
+      "significant_at_0.05": true,
+      "category_count": 5,
+      "income_rate_by_category": {
+        "White": 0.2639,
+        "Black": 0.13,
+        "Asian-Pac-Islander": 0.2774,
+        "Amer-Indian-Eskimo": 0.1189,
+        "Other": 0.0909
+      },
+      "count_by_category": {
+        "White": 25912,
+        "Black": 2816,
+        "Asian-Pac-Islander": 894,
+        "Amer-Indian-Eskimo": 286,
+        "Other": 231
+      }
+    },
+    "sex": {
+      "chi2_statistic": 1413.8027,
+      "degrees_of_freedom": 1,
+      "p_value": 2.104167256365847e-309,
+      "p_value_display": "2.104167e-309",
+      "cramers_v": 0.2166,
+      "significant_at_0.05": true,
+      "category_count": 2,
+      "income_rate_by_category": {
+        "Male": 0.314,
+        "Female": 0.1138
+      },
+      "count_by_category": {
+        "Male": 20366,
+        "Female": 9773
+      }
+    },
+    "native.country": {
+      "chi2_statistic": 315.8617,
+      "degrees_of_freedom": 40,
+      "p_value": 1.4208131950940284e-44,
+      "p_value_display": "1.420813e-44",
+      "cramers_v": 0.1024,
+      "significant_at_0.05": true,
+      "category_count": 41,
+      "income_rate_by_category": {
+        "United-States": 0.2544,
+        "Mexico": 0.0545,
+        "Philippines": 0.3191,
+        "Germany": 0.3438,
+        "Puerto-Rico": 0.1101,
+        "Canada": 0.3364,
+        "India": 0.4,
+        "El-Salvador": 0.09,
+        "Cuba": 0.2717,
+        "England": 0.3488
+      },
+      "count_by_category": {
+        "United-States": 27487,
+        "Mexico": 606,
+        "Philippines": 188,
+        "Germany": 128,
+        "Puerto-Rico": 109,
+        "Canada": 107,
+        "India": 100,
+        "El-Salvador": 100,
+        "Cuba": 92,
+        "England": 86
+      }
+    }
+  },
+  "ranking_by_cramers_v": [
+    {
+      "feature": "relationship",
+      "cramers_v": 0.4545,
+      "p_value_display": "< 1e-300",
+      "significant_at_0.05": true
+    },
+    {
+      "feature": "marital.status",
+      "cramers_v": 0.4482,
+      "p_value_display": "< 1e-300",
+      "significant_at_0.05": true
+    },
+    {
+      "feature": "education",
+      "cramers_v": 0.3674,
+      "p_value_display": "< 1e-300",
+      "significant_at_0.05": true
+    },
+    {
+      "feature": "occupation",
+      "cramers_v": 0.3497,
+      "p_value_display": "< 1e-300",
+      "significant_at_0.05": true
+    },
+    {
+      "feature": "sex",
+      "cramers_v": 0.2166,
+      "p_value_display": "2.104167e-309",
+      "significant_at_0.05": true
+    },
+    {
+      "feature": "workclass",
+      "cramers_v": 0.1632,
+      "p_value_display": "3.492345e-170",
+      "significant_at_0.05": true
+    },
+    {
+      "feature": "native.country",
+      "cramers_v": 0.1024,
+      "p_value_display": "1.420813e-44",
+      "significant_at_0.05": true
+    },
+    {
+      "feature": "race",
+      "cramers_v": 0.1005,
+      "p_value_display": "1.150661e-64",
+      "significant_at_0.05": true
+    }
+  ]
+}

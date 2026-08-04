@@ -47,6 +47,7 @@ def build_report_markdown() -> str:
     data_prep_summary = _read_json(config.DATA_PREP_SUMMARY_JSON_PATH)
     eda_summary = _read_json(config.EDA_SUMMARY_JSON_PATH)
     statistics_summary = _read_json(config.STATISTICS_JSON_PATH)
+    categorical_association = _read_json(config.CATEGORICAL_ASSOCIATION_JSON_PATH)
     model_metrics = _read_json(config.MODEL_METRICS_JSON_PATH)
 
     lines: list[str] = []
@@ -92,13 +93,27 @@ def build_report_markdown() -> str:
         "",
         f"![Correlation Heatmap]({_relative(config.CORRELATION_CHART_PATH)})",
         "",
+        f"![Income Rate by Category]({_relative(config.CATEGORICAL_INCOME_CHART_PATH)})",
+        "",
+        "성별·인종·혼인상태·근로형태·가족관계·학력별 고소득(>50K) 비율입니다."
+        " 아래 카이제곱 검정 결과와 함께 보면 어떤 변수가 소득과 실제로 관련이 깊은지"
+        " 확인할 수 있습니다.",
+        "",
+        f"![Numeric Distributions by Income]({_relative(config.NUMERIC_DISTRIBUTIONS_CHART_PATH)})",
+        "",
+        "연령·교육연수·capital.gain(로그 스케일)·주당 근무시간의 분포를 소득 등급별로 비교합니다.",
+        "",
         f"- 인터랙티브 차트(Plotly): `{_relative(config.INTERACTIVE_CHART_PATH)}`"
-        " 파일을 브라우저로 열어 확인합니다.",
+        " 파일을 브라우저로 열어 소득 등급별 근무시간 분포를 확인합니다.",
+        f"- 인터랙티브 차트(Plotly): `{_relative(config.OCCUPATION_INTERACTIVE_CHART_PATH)}`"
+        " 파일을 브라우저로 열어 직업별 고소득 비율을 확인합니다.",
         "",
         "## 3. 통계 분석",
         "",
         f"- 데이터 크기: {eda_summary['rows']:,}행 × {eda_summary['columns']}열",
         f"- 소득 등급 비율: {eda_summary['income_ratio']}",
+        "",
+        "### 소득 등급별 근무시간 t-test",
         "",
         f"**{statistics_summary['test']}** (변수: `{statistics_summary['variable']}`)",
         "",
@@ -109,6 +124,39 @@ def build_report_markdown() -> str:
         f"- t-statistic: {statistics_summary['t_statistic']},"
         f" p-value: {statistics_summary['p_value_display']}",
         f"- 해석: {statistics_summary['interpretation']}",
+        "",
+        "### 기타 수치형 변수 t-test (소득 그룹 간 평균 비교)",
+        "",
+        "hours.per.week와 같은 방식(Welch t-test)으로 나머지 수치형 변수도"
+        " 소득 그룹 간 평균 차이를 검정한 결과입니다.",
+        "",
+        _dataframe_to_markdown(
+            pd.DataFrame(statistics_summary["additional_numeric_tests"])
+            .T.reset_index()
+            .rename(columns={"index": "variable"})
+            .drop(columns=["p_value"])
+        ),
+        "",
+        "### 수치형 변수 왜도(Skewness)",
+        "",
+        "0에 가까울수록 좌우 대칭이고, 절댓값이 클수록 한쪽으로 치우친 분포입니다."
+        " capital.gain·capital.loss는 대부분 0이고 일부만 큰 값을 가져"
+        " 왜도가 매우 크게 나타납니다.",
+        "",
+        "| variable | skewness |",
+        "| --- | --- |",
+        *(
+            f"| {variable} | {skewness_value} |"
+            for variable, skewness_value in statistics_summary["numeric_skewness"].items()
+        ),
+        "",
+        "### 범주형 변수 카이제곱 독립성 검정",
+        "",
+        "소득(income)과 각 범주형 변수가 통계적으로 독립인지(=관련이 없는지)를 카이제곱 검정으로"
+        " 확인합니다. Cramér's V는 연관성의 강도를 0~1로 나타낸 지표로,"
+        " 값이 클수록 소득과 관련이 깊은 변수입니다.",
+        "",
+        _dataframe_to_markdown(pd.DataFrame(categorical_association["ranking_by_cramers_v"])),
         "",
         "## 4. ML Pipeline 결과",
         "",

@@ -21,10 +21,13 @@ import seaborn as sns  # noqa: E402
 
 # 분석 결과 차트를 저장할 경로를 config.py에서 가져옵니다.
 from end2end_group4.config import (  # noqa: E402
+    CATEGORICAL_INCOME_CHART_PATH,
     CORRELATION_CHART_PATH,
     INCOME_CHART_PATH,
     INTERACTIVE_CHART_PATH,
     NUMERIC_COLUMNS,
+    NUMERIC_DISTRIBUTIONS_CHART_PATH,
+    OCCUPATION_INTERACTIVE_CHART_PATH,
     TARGET_COLUMN,
 )
 
@@ -144,5 +147,133 @@ def create_visualizations(dataframe: pd.DataFrame) -> None:
         # 인터넷 연결이 없어도 차트를 열 수 있습니다.
         include_plotlyjs=True,
         # 완전한 HTML 문서 형태로 저장합니다.
+        full_html=True,
+    )
+
+
+# 그리드에 그릴 범주형 변수 목록입니다. 범주 수가 적당해(2~16개) 막대그래프로
+# 한눈에 비교하기 좋은 변수만 골랐습니다(occupation·native.country는 범주가
+# 너무 많아 별도의 인터랙티브 차트로 분리합니다).
+_CATEGORICAL_CHART_COLUMNS = [
+    "sex",
+    "race",
+    "marital.status",
+    "workclass",
+    "relationship",
+    "education",
+]
+
+
+def create_categorical_income_charts(dataframe: pd.DataFrame) -> None:
+    """성별·인종·학력 등 주요 범주형 변수별 고소득(>50K) 비율을 막대그래프 그리드로 그립니다."""
+
+    CATEGORICAL_INCOME_CHART_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    figure, axes = plt.subplots(2, 3, figsize=(20, 11))
+    axes = axes.flatten()
+
+    for ax, column in zip(axes, _CATEGORICAL_CHART_COLUMNS, strict=True):
+        # 범주별 고소득 비율(%)을 계산하고, 비율이 높은 순서로 정렬합니다.
+        income_rate = (
+            dataframe.groupby(column)[TARGET_COLUMN]
+            .apply(lambda group: (group == ">50K").mean() * 100)
+            .sort_values(ascending=False)
+        )
+
+        sns.barplot(x=income_rate.to_numpy(), y=income_rate.index, color="steelblue", ax=ax)
+        ax.set_title(f"{column} vs Income (>50K %)")
+        ax.set_xlabel(">50K Ratio (%)")
+        ax.set_ylabel("")
+
+    plt.suptitle("Income Rate (>50K) by Category", fontsize=18, fontweight="bold")
+    plt.tight_layout()
+
+    plt.savefig(CATEGORICAL_INCOME_CHART_PATH, dpi=150, bbox_inches="tight")
+    plt.close()
+
+
+def create_numeric_distribution_charts(dataframe: pd.DataFrame) -> None:
+    """연령·교육연수·capital.gain·근무시간의 분포를 소득 등급별로 비교합니다."""
+
+    NUMERIC_DISTRIBUTIONS_CHART_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    figure, axes = plt.subplots(2, 2, figsize=(14, 10))
+
+    # 두 소득 등급의 색상 순서를 모든 서브플롯에서 동일하게 맞춥니다
+    # (hue_order를 지정하지 않으면 데이터에 먼저 등장하는 값 순서로 색이 정해져
+    # 그래프마다 <=50K/>50K 색이 뒤바뀔 수 있습니다).
+    income_hue_order = ["<=50K", ">50K"]
+
+    # 1. 연령대별 소득 분포 (KDE) — 두 밀도 곡선을 겹쳐서 나이 분포 차이를 비교합니다.
+    sns.kdeplot(
+        data=dataframe,
+        x="age",
+        hue=TARGET_COLUMN,
+        hue_order=income_hue_order,
+        fill=True,
+        common_norm=False,
+        ax=axes[0, 0],
+    )
+    axes[0, 0].set_title("Age Distribution by Income")
+
+    # 2. 소득 등급별 교육연수(education.num) — 학력이 높을수록 고소득 비율이
+    #    높아지는지 boxplot으로 확인합니다.
+    sns.boxplot(data=dataframe, x=TARGET_COLUMN, y="education.num", ax=axes[0, 1])
+    axes[0, 1].set_title("Education Years by Income")
+    axes[0, 1].set_xlabel("Income Class")
+
+    # 3. capital.gain — 대부분 0이므로 양수 값만 골라 로그 스케일로 분포를 봅니다.
+    positive_capital_gain = dataframe.loc[dataframe["capital.gain"] > 0]
+    sns.histplot(
+        data=positive_capital_gain,
+        x="capital.gain",
+        hue=TARGET_COLUMN,
+        hue_order=income_hue_order,
+        log_scale=True,
+        ax=axes[1, 0],
+    )
+    axes[1, 0].set_title("Capital Gain (> 0, log scale) by Income")
+
+    # 4. 소득 등급별 주당 근무시간 — Violin plot으로 분포의 모양까지 함께 봅니다.
+    sns.violinplot(data=dataframe, x=TARGET_COLUMN, y="hours.per.week", ax=axes[1, 1])
+    axes[1, 1].set_title("Hours per Week by Income (Violin)")
+    axes[1, 1].set_xlabel("Income Class")
+
+    plt.suptitle("Numeric Feature Distributions by Income", fontsize=18, fontweight="bold")
+    plt.tight_layout()
+
+    plt.savefig(NUMERIC_DISTRIBUTIONS_CHART_PATH, dpi=150, bbox_inches="tight")
+    plt.close()
+
+
+def create_occupation_income_chart(dataframe: pd.DataFrame) -> None:
+    """직업(occupation)별 고소득(>50K) 비율을 인터랙티브 막대그래프로 그립니다.
+
+    occupation은 범주가 14개로 많아 정적 그리드보다는 마우스로 값을 확인할 수
+    있는 Plotly 차트가 더 적합합니다.
+    """
+
+    OCCUPATION_INTERACTIVE_CHART_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    occupation_summary = (
+        dataframe.groupby("occupation")[TARGET_COLUMN]
+        .apply(lambda group: (group == ">50K").mean() * 100)
+        .round(2)
+        .sort_values(ascending=True)
+        .reset_index(name="income_rate")
+    )
+
+    figure = px.bar(
+        occupation_summary,
+        x="income_rate",
+        y="occupation",
+        orientation="h",
+        title="Income Rate (>50K) by Occupation",
+        labels={"income_rate": ">50K Ratio (%)", "occupation": "Occupation"},
+    )
+
+    figure.write_html(
+        OCCUPATION_INTERACTIVE_CHART_PATH,
+        include_plotlyjs=True,
         full_html=True,
     )

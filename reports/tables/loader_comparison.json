@@ -16,8 +16,8 @@
     "polars": 24
   },
   "load_seconds": {
-    "pandas": 0.0386,
-    "polars": 0.0263
+    "pandas": 0.0258,
+    "polars": 0.0056
   },
   "results_match": true
 }

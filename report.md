@@ -12,7 +12,7 @@
 - 행 수 일치: pandas=32,561, polars=32,561
 - 결측치 총합 일치: pandas=4,262, polars=4,262
 - 중복 행 수 일치: pandas=24, polars=24
-- 로딩 시간(초): pandas=0.0386, polars=0.0263
+- 로딩 시간(초): pandas=0.0258, polars=0.0056
 - 두 결과 일치 여부: True
 
 ### 결측치·중복 행 처리 요약
@@ -36,12 +36,23 @@
 
 ![Correlation Heatmap](reports/figures/correlation_heatmap.png)
 
-- 인터랙티브 차트(Plotly): `reports/interactive/hours_by_income.html` 파일을 브라우저로 열어 확인합니다.
+![Income Rate by Category](reports/figures/categorical_income_rates.png)
+
+성별·인종·혼인상태·근로형태·가족관계·학력별 고소득(>50K) 비율입니다. 아래 카이제곱 검정 결과와 함께 보면 어떤 변수가 소득과 실제로 관련이 깊은지 확인할 수 있습니다.
+
+![Numeric Distributions by Income](reports/figures/numeric_distributions_by_income.png)
+
+연령·교육연수·capital.gain(로그 스케일)·주당 근무시간의 분포를 소득 등급별로 비교합니다.
+
+- 인터랙티브 차트(Plotly): `reports/interactive/hours_by_income.html` 파일을 브라우저로 열어 소득 등급별 근무시간 분포를 확인합니다.
+- 인터랙티브 차트(Plotly): `reports/interactive/occupation_income_rate.html` 파일을 브라우저로 열어 직업별 고소득 비율을 확인합니다.
 
 ## 3. 통계 분석
 
 - 데이터 크기: 30,139행 × 15열
 - 소득 등급 비율: {'<=50K': 0.751, '>50K': 0.249}
+
+### 소득 등급별 근무시간 t-test
 
 **Welch independent two-sample t-test** (변수: `hours.per.week`)
 
@@ -49,6 +60,46 @@
 - >50K 그룹 평균: 45.707 (n=7,506)
 - t-statistic: -43.169744, p-value: < 1e-300
 - 해석: p-value가 0.05보다 작으므로 두 소득 집단의 주당 근무시간 평균은 통계적으로 유의한 차이가 있다고 해석합니다.
+
+### 기타 수치형 변수 t-test (소득 그룹 간 평균 비교)
+
+hours.per.week와 같은 방식(Welch t-test)으로 나머지 수치형 변수도 소득 그룹 간 평균 차이를 검정한 결과입니다.
+
+| variable | low_income_mean | high_income_mean | t_statistic | p_value_display | significant_at_0.05 |
+| --- | --- | --- | --- | --- | --- |
+| age | 36.6116 | 43.9602 | -49.477223 | < 1e-300 | True |
+| fnlwgt | 190342.1468 | 188145.281 | 1.589295 | 1.120176e-01 | False |
+| education.num | 9.6302 | 11.607 | -62.374008 | < 1e-300 | True |
+| capital.gain | 149.032 | 3938.729 | -22.803856 | 2.332462e-111 | True |
+| capital.loss | 53.4976 | 193.8023 | -19.629296 | 5.098131e-84 | True |
+
+### 수치형 변수 왜도(Skewness)
+
+0에 가까울수록 좌우 대칭이고, 절댓값이 클수록 한쪽으로 치우친 분포입니다. capital.gain·capital.loss는 대부분 0이고 일부만 큰 값을 가져 왜도가 매우 크게 나타납니다.
+
+| variable | skewness |
+| --- | --- |
+| age | 0.529 |
+| fnlwgt | 1.4601 |
+| education.num | -0.3028 |
+| capital.gain | 11.8981 |
+| capital.loss | 4.5244 |
+| hours.per.week | 0.3324 |
+
+### 범주형 변수 카이제곱 독립성 검정
+
+소득(income)과 각 범주형 변수가 통계적으로 독립인지(=관련이 없는지)를 카이제곱 검정으로 확인합니다. Cramér's V는 연관성의 강도를 0~1로 나타낸 지표로, 값이 클수록 소득과 관련이 깊은 변수입니다.
+
+| feature | cramers_v | p_value_display | significant_at_0.05 |
+| --- | --- | --- | --- |
+| relationship | 0.4545 | < 1e-300 | True |
+| marital.status | 0.4482 | < 1e-300 | True |
+| education | 0.3674 | < 1e-300 | True |
+| occupation | 0.3497 | < 1e-300 | True |
+| sex | 0.2166 | 2.104167e-309 | True |
+| workclass | 0.1632 | 3.492345e-170 | True |
+| native.country | 0.1024 | 1.420813e-44 | True |
+| race | 0.1005 | 1.150661e-64 | True |
 
 ## 4. ML Pipeline 결과
 

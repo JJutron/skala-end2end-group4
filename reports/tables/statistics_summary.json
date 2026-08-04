@@ -61,5 +61,55 @@
       "capital.loss": 0.0524,
       "hours.per.week": 1.0
     }
+  },
+  "additional_numeric_tests": {
+    "age": {
+      "low_income_mean": 36.6116,
+      "high_income_mean": 43.9602,
+      "t_statistic": -49.477223,
+      "p_value": 0.0,
+      "p_value_display": "< 1e-300",
+      "significant_at_0.05": true
+    },
+    "fnlwgt": {
+      "low_income_mean": 190342.1468,
+      "high_income_mean": 188145.281,
+      "t_statistic": 1.589295,
+      "p_value": 0.11201760760740612,
+      "p_value_display": "1.120176e-01",
+      "significant_at_0.05": false
+    },
+    "education.num": {
+      "low_income_mean": 9.6302,
+      "high_income_mean": 11.607,
+      "t_statistic": -62.374008,
+      "p_value": 0.0,
+      "p_value_display": "< 1e-300",
+      "significant_at_0.05": true
+    },
+    "capital.gain": {
+      "low_income_mean": 149.032,
+      "high_income_mean": 3938.729,
+      "t_statistic": -22.803856,
+      "p_value": 2.3324619361999938e-111,
+      "p_value_display": "2.332462e-111",
+      "significant_at_0.05": true
+    },
+    "capital.loss": {
+      "low_income_mean": 53.4976,
+      "high_income_mean": 193.8023,
+      "t_statistic": -19.629296,
+      "p_value": 5.0981310605625085e-84,
+      "p_value_display": "5.098131e-84",
+      "significant_at_0.05": true
+    }
+  },
+  "numeric_skewness": {
+    "age": 0.529,
+    "fnlwgt": 1.4601,
+    "education.num": -0.3028,
+    "capital.gain": 11.8981,
+    "capital.loss": 4.5244,
+    "hours.per.week": 0.3324
   }
 }
