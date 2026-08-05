@@ -15,5 +15,8 @@ htmlcov/
 data/processed/*
 !data/processed/.gitkeep
 
+# 학습된 모델 파일 제외
+models/*.joblib
+
 # 노트북 임시 파일
 .ipynb_checkpoints/

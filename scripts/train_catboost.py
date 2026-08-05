@@ -10,6 +10,7 @@ CatBoost = Gradient Boosting 알고리즘으로, 특히 범주형 변수(categor
     ``sklearn.pipeline.Pipeline`` = 전처리(ColumnTransformer: 수치형 StandardScaler,
     범주형 passthrough) + CatBoostClassifier. 저장되는 모델 파일은 전처리를 포함한
     Pipeline 전체이므로, 추론 시 별도로 스케일링을 다시 구현할 필요가 없다.
+    config 파일에서 RUN_PARAM_SEARCH = True/False를 지정하여 RandomizedSearchCV 기반 최적 파라미터 탐색이 가능하다.
 실행 방법:
     저장소 루트에서 ``python scripts/train_catboost.py``
     (먼저 ``python scripts/adult_missing_value_analysis.py``로 정제 데이터를 생성해야 한다.)
@@ -26,7 +27,7 @@ import seaborn as sns
 from catboost import CatBoostClassifier
 from sklearn.compose import ColumnTransformer
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, roc_auc_score, roc_curve
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, RandomizedSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -34,7 +35,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from end2end_group4 import config  # noqa: E402
-
 
 def load_cleaned_data() -> pd.DataFrame:
     """결측 행 삭제가 끝난 정제 데이터를 읽는다."""
@@ -65,19 +65,61 @@ def build_pipeline() -> tuple[Pipeline, list[int]]:
     )
 
     model = CatBoostClassifier(
-        iterations=300,
-        depth=10,
-        learning_rate=0.03,
         loss_function="Logloss",
         eval_metric="AUC",
         random_seed=config.RANDOM_STATE,
-        verbose=50,
+        verbose=False, 
         allow_writing_files=False,
-        cat_features=cat_feature_indices,
     )
 
     pipeline = Pipeline(steps=[("preprocessor", preprocessor), ("model", model)])
     return pipeline, cat_feature_indices
+
+def search_best_params(pipeline, X_train, y_train, cat_feature_indices,):
+    """CatBoost의 최적 파라미터를 탐색한다."""
+
+    param_distributions = {
+        "model__iterations": [300, 500, 700],
+        "model__depth": [2, 3, 4, 6, 8],
+        "model__learning_rate": [0.05, 0.1, 0.15],
+        "model__l2_leaf_reg": [1, 2, 3, 5, 7],
+        "model__random_strength": [0, 1, 3],
+        "model__bagging_temperature": [1, 3, 5, 7],
+    }
+
+    cv = StratifiedKFold(
+        n_splits=5,
+        shuffle=True,
+        random_state=config.RANDOM_STATE,
+    )
+
+    search = RandomizedSearchCV(
+        estimator=pipeline,
+        param_distributions=param_distributions,
+        n_iter=30,
+        scoring="roc_auc",
+        cv=cv,
+        refit=True,
+        random_state=config.RANDOM_STATE,
+        n_jobs=1,
+        verbose=1,
+    )
+
+    print("\nCatBoost 파라미터 탐색 시작...")
+    search.fit(
+        X_train,
+        y_train,
+        model__cat_features=cat_feature_indices,
+    )
+
+    print("\n파라미터 탐색 완료")
+    print("Best ROC-AUC:", round(search.best_score_, 4))
+    print("Best parameters:")
+
+    for name, value in search.best_params_.items():
+        print(f"  {name}: {value}")
+
+    return search
 
 
 def main():
@@ -94,9 +136,48 @@ def main():
         X, y, test_size=0.2, random_state=config.RANDOM_STATE, stratify=y
     )
 
-    pipeline, _ = build_pipeline()
-    pipeline.fit(X_train, y_train)
+    pipeline, cat_feature_indices = build_pipeline()
 
+    # RUN_PARAM_SEARCH = True 인 경우 학습 파라미터 탐색 진행
+    if config.RUN_PARAM_SEARCH:
+        search = search_best_params(
+            pipeline,
+            X_train,
+            y_train,
+            cat_feature_indices,
+        )
+        
+        pipeline = search.best_estimator_
+        best_params = search.best_params_
+        best_params_result = {"best_cv_roc_auc": round(float(search.best_score_), 4),
+                              "best_params": search.best_params_,
+                              }
+        # 최적 파라미터 저장
+        config.MODEL_DIR.mkdir(parents=True, exist_ok=True)
+        config.MODEL_BEST_PARAMS_PATH.write_text(
+            json.dumps(
+                best_params_result,
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        print("최적 파라미터 저장 완료:", config.MODEL_BEST_PARAMS_PATH)
+
+    else:
+        # 저장된 파라미터 불러오기
+        if not config.MODEL_BEST_PARAMS_PATH.exists():
+            raise FileNotFoundError("저장된 파라미터 파일이 없습니다: "
+                f"{config.MODEL_BEST_PARAMS_PATH}\n"
+                "RUN_PARAM_SEARCH = True로 먼저 실행하세요."
+            )
+        saved_result = json.loads(config.MODEL_BEST_PARAMS_PATH.read_text(encoding="utf-8"))
+        best_params = saved_result["best_params"]
+        pipeline.set_params(**best_params)
+        pipeline.fit(X_train,
+                     y_train,
+                     model__cat_features=cat_feature_indices)
+        
     predictions = pipeline.predict(X_test).astype(int).ravel()
     probabilities = pipeline.predict_proba(X_test)[:, 1]
 
@@ -108,7 +189,7 @@ def main():
     print(f"정확도(Accuracy): {accuracy:.4f}")
     print(f"F1-score: {f1:.4f}")
     print(f"ROC-AUC: {roc_auc:.4f}")
-
+    
     catboost_model = pipeline.named_steps["model"]
     feature_names = config.NUMERIC_COLUMNS + config.CATEGORICAL_COLUMNS
     feature_importance = (
