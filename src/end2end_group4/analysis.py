@@ -9,6 +9,8 @@ from scipy.stats import chi2_contingency, ttest_ind
 from end2end_group4.config import CATEGORICAL_COLUMNS, NUMERIC_COLUMNS, TARGET_COLUMN
 
 
+# p-value가 너무 작으면 0.0으로 표시될 수 있으므로
+# 사람이 읽기 쉬운 문자열 형태로 변환하는 보조 함수입니다.
 def _format_p_value(p_value: float) -> str:
     """p-value가 0.0으로 표시될 만큼 작을 때를 대비해 사람이 읽기 쉬운 문자열로 바꿉니다."""
     return "< 1e-300" if p_value == 0.0 else f"{p_value:.6e}"
@@ -118,7 +120,7 @@ def run_statistics(dataframe: pd.DataFrame) -> dict[str, object]:
         .to_dict()
     )
 
-    # hours.per.week 외 나머지 수치형 변수도 동일한 방식(Welch t-test)으로
+    # 모든 수치형 변수에 대해 반복하면서
     # 소득 그룹 간 평균 차이를 검정합니다.
     additional_tests: dict[str, dict[str, object]] = {}
     for column in NUMERIC_COLUMNS:
@@ -128,9 +130,11 @@ def run_statistics(dataframe: pd.DataFrame) -> dict[str, object]:
         low_group = dataframe.loc[dataframe[TARGET_COLUMN] == "<=50K", column].dropna()
         high_group = dataframe.loc[dataframe[TARGET_COLUMN] == ">50K", column].dropna()
 
+        # 현재 컬럼에 대해 Welch t-test를 수행합니다.
         column_result = ttest_ind(low_group, high_group, equal_var=False, nan_policy="omit")
         column_p_value = float(column_result.pvalue)
 
+        # 컬럼별 통계 검정 결과를 딕셔너리에 저장합니다.
         additional_tests[column] = {
             "low_income_mean": round(float(low_group.mean()), 4),
             "high_income_mean": round(float(high_group.mean()), 4),
@@ -235,7 +239,8 @@ def create_categorical_association_summary(
             },
         }
 
-    # Cramér's V가 클수록 소득과 관련이 깊은 변수이므로 내림차순으로 순위를 매깁니다.
+        # Cramér's V 값을 기준으로
+        # 소득과 연관성이 높은 범주형 변수를 순위화합니다.
     ranking = [
         {
             "feature": column,
