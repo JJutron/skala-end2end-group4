@@ -16,6 +16,8 @@ REMOVED_ROWS_PATH = PROCESSED_DATA_DIR / "adult_removed_rows.csv"
 # --- 모델 ---
 MODEL_DIR = PROJECT_ROOT / "models"
 MODEL_PATH = MODEL_DIR / "model_catboost.joblib"
+RUN_PARAM_SEARCH = False
+MODEL_BEST_PARAMS_PATH = MODEL_DIR / "model_catboost_params.json"
 
 # --- 리포트 산출물 ---
 REPORT_DIR = PROJECT_ROOT / "reports"
